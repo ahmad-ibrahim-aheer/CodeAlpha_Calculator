@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator Application</title>
+    <style>
+        /* CSS Styling Enhancements */
+        :root {
+            --bg-color: #1e1e24;
+            --calc-bg: #2b2b30;
+            --display-bg: #1a1a1d;
+            --btn-num: #3a3a40;
+            --btn-op: #ff9f43;
+            --btn-eq: #ee5253;
+            --text-main: #ffffff;
+            --text-sub: #a0a0a5;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+        }
+
+        .calculator {
+            width: 340px;
+            background: var(--calc-bg);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .display {
+            background: var(--display-bg);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: right;
+            min-height: 110px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            overflow: hidden;
+        }
+
+        .expression {
+            color: var(--text-sub);
+            font-size: 1.2rem;
+            min-height: 24px;
+            word-wrap: break-word;
+            margin-bottom: 5px;
+        }
+
+        .result {
+            color: var(--text-main);
+            font-size: 2.5rem;
+            font-weight: 600;
+            word-wrap: break-word;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 12px;
+            font-size: 1.4rem;
+            cursor: pointer;
+            padding: 18px 0;
+            transition: all 0.2s ease;
+            outline: none;
+            user-select: none;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn.number {
+            background: var(--btn-num);
+            color: var(--text-main);
+        }
+
+        .btn.number:hover {
+            background: #4a4a52;
+        }
+
+        .btn.operator {
+            background: var(--btn-op);
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .btn.operator:hover {
+            background: #ffa85c;
+        }
+
+        .btn.equals {
+            background: var(--btn-eq);
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .btn.equals:hover {
+            background: #f36b6c;
+        }
+
+        .zero {
+            grid-column: span 2;
+        }
+
+        /* Active state for keyboard presses */
+        .btn.active-key {
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <div class="display">
+            <div class="expression" id="expression"></div>
+            <div class="result" id="result">0</div>
+        </div>
+        <div class="buttons">
+            <button class="btn operator" data-action="clear">C</button>
+            <button class="btn operator" data-action="backspace">⌫</button>
+            <button class="btn operator" data-value="%">%</button>
+            <button class="btn operator" data-value="/">÷</button>
+
+            <button class="btn number" data-value="7">7</button>
+            <button class="btn number" data-value="8">8</button>
+            <button class="btn number" data-value="9">9</button>
+            <button class="btn operator" data-value="*">×</button>
+
+            <button class="btn number" data-value="4">4</button>
+            <button class="btn number" data-value="5">5</button>
+            <button class="btn number" data-value="6">6</button>
+            <button class="btn operator" data-value="-">−</button>
+
+            <button class="btn number" data-value="1">1</button>
+            <button class="btn number" data-value="2">2</button>
+            <button class="btn number" data-value="3">3</button>
+            <button class="btn operator" data-value="+">+</button>
+
+            <button class="btn number zero" data-value="0">0</button>
+            <button class="btn number" data-value=".">.</button>
+            <button class="btn equals" data-action="calculate">=</button>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript Logic
+        const expressionDisplay = document.getElementById('expression');
+        const resultDisplay = document.getElementById('result');
+        const buttons = document.querySelectorAll('.btn');
+        
+        let currentExpression = '';
+        let lastResult = '0';
+
+        // Update the visual display
+        function updateDisplay() {
+            expressionDisplay.textContent = currentExpression || '';
+            calculateRealTime();
+        }
+
+        // Real-time result calculation
+        function calculateRealTime() {
+            if (!currentExpression) {
+                resultDisplay.textContent = lastResult;
+                return;
+            }
+
+            try {
+                // Sanitize input for evaluation
+                let sanitized = currentExpression
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/−/g, '-')
+                    .replace(/%/g, '/100');
+
+                // Remove trailing operators to prevent evaluation errors while typing
+                sanitized = sanitized.replace(/[+\-*/]+$/, '');
+
+                if (sanitized) {
+                    // Using Function constructor for safer evaluation than eval()
+                    let res = Function('"use strict"; return (' + sanitized + ')')();
+                    
+                    if (isFinite(res)) {
+                        // Format to avoid excessive floating point decimals
+                        let formattedRes = parseFloat(res.toFixed(8));
+                        resultDisplay.textContent = formattedRes;
+                        lastResult = formattedRes.toString();
+                    }
+                }
+            } catch (error) {
+                // Silently ignore syntax errors during incomplete typing
+            }
+        }
+
+        // Append value to the expression
+        function appendToDisplay(value) {
+            // Prevent multiple decimals in the same number
+            if (value === '.') {
+                let parts = currentExpression.split(/[+\-*/÷×]/);
+                let lastPart = parts[parts.length - 1];
+                if (lastPart.includes('.')) return;
+            }
+
+            // Prevent multiple operators in a row
+            const operators = ['+', '-', '*', '/', '×', '÷', '−'];
+            const lastChar = currentExpression.slice(-1);
+            if (operators.includes(value) && operators.includes(lastChar)) {
+                currentExpression = currentExpression.slice(0, -1);
+            }
+
+            currentExpression += value;
+            updateDisplay();
+        }
+
+        // Clear the display
+        function clearDisplay() {
+            currentExpression = '';
+            lastResult = '0';
+            resultDisplay.textContent = '0';
+            expressionDisplay.textContent = '';
+        }
+
+        // Backspace functionality
+        function backspace() {
+            currentExpression = currentExpression.slice(0, -1);
+            updateDisplay();
+        }
+
+        // Final calculation (triggered by '=' or Enter)
+        function calculateFinalResult() {
+            if (!currentExpression) return;
+            calculateRealTime();
+            // Optionally, you can set the result as the new expression for chaining
+            // currentExpression = resultDisplay.textContent; 
+        }
+
+        // Event Listeners for Buttons
+        buttons.forEach(button => {
+            button.addEventListener('click', () => {
+                const action = button.dataset.action;
+                const value = button.dataset.value;
+
+                if (action === 'clear') {
+                    clearDisplay();
+                } else if (action === 'backspace') {
+                    backspace();
+                } else if (action === 'calculate') {
+                    calculateFinalResult();
+                } else if (value) {
+                    appendToDisplay(value);
+                }
+            });
+        });
+
+        // Bonus: Keyboard Support
+        document.addEventListener('keydown', (event) => {
+            const key = event.key;
+            let targetBtn = null;
+
+            if (/[0-9]/.test(key) || key === '.' || key === '+' || key === '-' || key === '*' || key === '/') {
+                appendToDisplay(key);
+                targetBtn = document.querySelector(`.btn[data-value="${key}"]`);
+            } else if (key === 'Enter' || key === '=') {
+                event.preventDefault();
+                calculateFinalResult();
+                targetBtn = document.querySelector('.btn[data-action="calculate"]');
+            } else if (key === 'Backspace') {
+                backspace();
+                targetBtn = document.querySelector('.btn[data-action="backspace"]');
+            } else if (key === 'Escape' || key === 'c' || key === 'C') {
+                clearDisplay();
+                targetBtn = document.querySelector('.btn[data-action="clear"]');
+            }
+
+            // Visual feedback for keyboard presses
+            if (targetBtn) {
+                targetBtn.classList.add('active-key');
+                setTimeout(() => targetBtn.classList.remove('active-key'), 100);
+            }
+        });
+    </script>
+</body>
+</html>
